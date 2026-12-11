@@ -2882,6 +2882,12 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "size_bytes": {
+            "description": "Serverless only. Estimated stored bytes, which the collection size limit applies to: indexed segments as of the last optimization plus a fixed estimate per unindexed one.",
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
           }
         }
       },
@@ -2920,6 +2926,12 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/PayloadIndexInfo"
             }
+          },
+          "size_bytes": {
+            "description": "Serverless only. Estimated stored bytes, which the collection size limit applies to: indexed segments as of the last optimization plus a fixed estimate per unindexed one.",
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
           }
         }
       },
