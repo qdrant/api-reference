@@ -30,3 +30,4 @@ yq eval-all 'select(fileIndex == 0) * select(fileIndex == 1) * select(fileIndex 
     fern/api-description-overwrites.yml \
     > "$API_DIR/openapi-overrides.yml"
 python tools/clear_overrides.py --openapi "$API_DIR/openapi.json" --overrides "$API_DIR/openapi-overrides.yml" > /dev/null
+yq -i 'del(.paths[] | select(. == {}))' "$API_DIR/openapi-overrides.yml"

@@ -29,8 +29,6 @@ def main():
 
     for path, method in to_remove:
         del existing_mappings['paths'][path][method]
-        if not existing_mappings['paths'][path]:
-            del existing_mappings['paths'][path]
 
     with open(args.overrides, 'w') as f:
         yaml.dump(existing_mappings, f)
