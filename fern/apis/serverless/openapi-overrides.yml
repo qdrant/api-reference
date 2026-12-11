@@ -4,11 +4,6 @@ components:
       scheme: bearer
       type: http
 paths:
-  /: {}
-  /aliases: {}
-  /cluster: {}
-  /cluster/peer/{peer_id}: {}
-  /cluster/recover: {}
   /collections:
     get:
       description: Returns a list of all existing collections.
@@ -69,7 +64,6 @@ paths:
 
 '
               language: rust
-  /collections/aliases: {}
   /collections/{collection_name}:
     delete:
       description: Drops the specified collection and all associated data in it.
@@ -216,8 +210,6 @@ paths:
         - code-samples:
             - code: "use qdrant_client::qdrant::{CreateCollectionBuilder, Distance, VectorParamsBuilder};\nuse qdrant_client::Qdrant;\n\nlet client = Qdrant::from_url(\"http://localhost:6334\").build()?;\n\nclient\n    .create_collection(\n        CreateCollectionBuilder::new(\"{collection_name}\")\n            .vectors_config(VectorParamsBuilder::new(100, Distance::Cosine)),\n    )\n    .await?;\n"
               language: rust
-  /collections/{collection_name}/aliases: {}
-  /collections/{collection_name}/cluster: {}
   /collections/{collection_name}/exists:
     get:
       description: Checks whether the specified collection exists.
@@ -536,8 +528,6 @@ paths:
         - code-samples:
             - code: "use qdrant_client::qdrant::{Condition, DeletePointsBuilder, Filter, PointsIdsList};\nuse qdrant_client::Qdrant;\n\nlet client = Qdrant::from_url(\"http://localhost:6334\").build()?;\n\nclient\n    .delete_points(\n        DeletePointsBuilder::new(\"{collection_name}\")\n            .points(PointsIdsList {\n                ids: vec![0.into(), 3.into(), 100.into()],\n            })\n            .wait(true),\n    )\n    .await?;\n\nclient\n    .delete_points(\n        DeletePointsBuilder::new(\"{collection_name}\")\n            .points(Filter::must([Condition::matches(\n                \"color\",\n                \"red\".to_string(),\n            )]))\n            .wait(true),\n    )\n    .await?;\n"
               language: rust
-  /collections/{collection_name}/points/discover: {}
-  /collections/{collection_name}/points/discover/batch: {}
   /collections/{collection_name}/points/payload:
     post:
       description: Sets payload values for specified points.
@@ -749,9 +739,6 @@ paths:
         - code-samples:
             - code: "use qdrant_client::Qdrant;\nuse qdrant_client::qdrant::{Query, QueryPointGroupsBuilder};\n\nlet client = Qdrant::from_url(\"http://localhost:6334\").build()?;\n\nclient.query_groups(\n    QueryPointGroupsBuilder::new(\"{collection_name}\", \"document_id\")\n        .query(Query::from(vec![0.01, 0.45, 0.67]))\n        .limit(10u64)\n        .group_size(5u64)\n).await?;\n"
               language: rust
-  /collections/{collection_name}/points/recommend: {}
-  /collections/{collection_name}/points/recommend/batch: {}
-  /collections/{collection_name}/points/recommend/groups: {}
   /collections/{collection_name}/points/scroll:
     post:
       description: 'Returns all points in a page-by-page manner.
@@ -788,9 +775,6 @@ paths:
         - code-samples:
             - code: "use qdrant_client::qdrant::{Condition, Filter, ScrollPointsBuilder};\nuse qdrant_client::Qdrant;\n\nlet client = Qdrant::from_url(\"http://localhost:6334\").build()?;\n\nclient\n    .scroll(\n        ScrollPointsBuilder::new(\"{collection_name}\")\n            .filter(Filter::must([Condition::matches(\n                \"color\",\n                \"red\".to_string(),\n            )]))\n            .limit(1)\n            .with_payload(true)\n            .with_vectors(false),\n    )\n    .await?;\n"
               language: rust
-  /collections/{collection_name}/points/search: {}
-  /collections/{collection_name}/points/search/batch: {}
-  /collections/{collection_name}/points/search/groups: {}
   /collections/{collection_name}/points/search/matrix/offsets:
     post:
       description: Retrieves sparse matrix of pairwise distances between points sampled from the collection. Output is a form of row and column offsets and list of distances.
@@ -911,22 +895,3 @@ paths:
       summary: Retrieve a point
       tags:
         - Points
-  /collections/{collection_name}/shards: {}
-  /collections/{collection_name}/shards/delete: {}
-  /collections/{collection_name}/shards/{shard_id}/snapshots: {}
-  /collections/{collection_name}/shards/{shard_id}/snapshots/recover: {}
-  /collections/{collection_name}/shards/{shard_id}/snapshots/upload: {}
-  /collections/{collection_name}/shards/{shard_id}/snapshots/{snapshot_name}: {}
-  /collections/{collection_name}/snapshots: {}
-  /collections/{collection_name}/snapshots/recover: {}
-  /collections/{collection_name}/snapshots/upload: {}
-  /collections/{collection_name}/snapshots/{snapshot_name}: {}
-  /healthz: {}
-  /issues: {}
-  /livez: {}
-  /locks: {}
-  /metrics: {}
-  /readyz: {}
-  /snapshots: {}
-  /snapshots/{snapshot_name}: {}
-  /telemetry: {}
