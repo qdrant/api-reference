@@ -1,77 +1,39 @@
 {
-  "openapi": "3.0.3",
+  "openapi": "3.0.1",
   "info": {
-    "title": "Qdrant Serverless Space REST API (bridge)",
-    "description": "Collections lifecycle uses the serverless Collections OpenAPI; points and related routes use the Qdrant server OpenAPI.",
-    "version": "0.198.0"
+    "title": "Qdrant Serverless API",
+    "description": "REST API of Qdrant Serverless. It follows the Qdrant API for what serverless supports.",
+    "version": "master"
   },
+  "security": [
+    {
+      "api-key": []
+    },
+    {
+      "bearerAuth": []
+    },
+    {}
+  ],
   "paths": {
-    "/collections/{collection_name}/vectors/{vector_name}": {
-      "put": {
+    "/collections/{collection_name}": {
+      "get": {
         "tags": [
           "Collections"
         ],
-        "summary": "Create named vector",
-        "description": "Create a new named vector on an existing collection",
-        "operationId": "create_vector_name",
+        "summary": "Collection info",
+        "description": "Get detailed information about specified existing collection",
+        "operationId": "get_collection",
         "parameters": [
           {
             "name": "collection_name",
             "in": "path",
-            "description": "Name of the collection",
+            "description": "Name of the collection to retrieve",
             "required": true,
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "name": "vector_name",
-            "in": "path",
-            "description": "Name of the vector to create",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "wait",
-            "in": "query",
-            "description": "If true, wait for changes to actually happen",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "ordering",
-            "in": "query",
-            "description": "define ordering guarantees for the operation",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/WriteOrdering"
-            }
-          },
-          {
-            "name": "timeout",
-            "in": "query",
-            "description": "Timeout for the operation",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1
             }
           }
         ],
-        "requestBody": {
-          "description": "Vector configuration - dense or sparse",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VectorNameConfig"
-              }
-            }
-          }
-        },
         "responses": {
           "default": {
             "description": "error",
@@ -101,7 +63,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -114,7 +84,103 @@
                       "example": "ok"
                     },
                     "result": {
-                      "$ref": "#/components/schemas/UpdateResult"
+                      "$ref": "#/components/schemas/CollectionInfo"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Collections"
+        ],
+        "summary": "Create collection",
+        "description": "Create new collection with given parameters",
+        "operationId": "create_collection",
+        "requestBody": {
+          "description": "Parameters of a new collection",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCollection"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "collection_name",
+            "in": "path",
+            "description": "Name of the new collection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeout",
+            "in": "query",
+            "description": "Wait for operation commit timeout in seconds.\nIf timeout is reached - request will return with service error.\n",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usage": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "time": {
+                      "type": "number",
+                      "format": "float",
+                      "description": "Time spent to process this request",
+                      "example": 0.002
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "result": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -127,51 +193,23 @@
         "tags": [
           "Collections"
         ],
-        "summary": "Delete named vector",
-        "description": "Delete a named vector from a collection",
-        "operationId": "delete_vector_name",
+        "summary": "Delete collection",
+        "description": "Drop collection and all associated data",
+        "operationId": "delete_collection",
         "parameters": [
           {
             "name": "collection_name",
             "in": "path",
-            "description": "Name of the collection",
+            "description": "Name of the collection to delete",
             "required": true,
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "name": "vector_name",
-            "in": "path",
-            "description": "Name of the vector to delete",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "wait",
-            "in": "query",
-            "description": "If true, wait for changes to actually happen",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "ordering",
-            "in": "query",
-            "description": "define ordering guarantees for the operation",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/WriteOrdering"
             }
           },
           {
             "name": "timeout",
             "in": "query",
-            "description": "Timeout for the operation",
-            "required": false,
+            "description": "Wait for operation commit timeout in seconds.\nIf timeout is reached - request will return with service error.\n",
             "schema": {
               "type": "integer",
               "minimum": 1
@@ -207,7 +245,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -220,106 +266,7 @@
                       "example": "ok"
                     },
                     "result": {
-                      "$ref": "#/components/schemas/UpdateResult"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/collections/{collection_name}/points/{id}": {
-      "get": {
-        "tags": [
-          "Points"
-        ],
-        "summary": "Get point",
-        "description": "Retrieve full information of single point by id",
-        "operationId": "get_point",
-        "parameters": [
-          {
-            "name": "collection_name",
-            "in": "path",
-            "description": "Name of the collection to retrieve from",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Id of the point",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "consistency",
-            "in": "query",
-            "description": "Define read consistency guarantees for the operation",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/ReadConsistency"
-            }
-          },
-          {
-            "name": "timeout",
-            "in": "query",
-            "description": "If set, overrides global timeout for this request. Unit is seconds.",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": "error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "usage": {
-                      "$ref": "#/components/schemas/Usage"
-                    },
-                    "time": {
-                      "type": "number",
-                      "format": "float",
-                      "description": "Time spent to process this request",
-                      "example": 0.002
-                    },
-                    "status": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "result": {
-                      "$ref": "#/components/schemas/Record"
+                      "type": "boolean"
                     }
                   }
                 }
@@ -406,7 +353,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -516,7 +471,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -530,6 +493,622 @@
                     },
                     "result": {
                       "$ref": "#/components/schemas/UpdateResult"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections/{collection_name}/points/query": {
+      "post": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Query points",
+        "description": "Universally query points. This endpoint covers all capabilities of search, recommend, discover, filters. But also enables hybrid and multi-stage queries.",
+        "operationId": "query_points",
+        "requestBody": {
+          "description": "Describes the query to make to the collection",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "collection_name",
+            "in": "path",
+            "description": "Name of the collection to query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "consistency",
+            "in": "query",
+            "description": "Define read consistency guarantees for the operation",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReadConsistency"
+            }
+          },
+          {
+            "name": "timeout",
+            "in": "query",
+            "description": "If set, overrides global timeout for this request. Unit is seconds.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usage": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "time": {
+                      "type": "number",
+                      "format": "float",
+                      "description": "Time spent to process this request",
+                      "example": 0.002
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/QueryResponse"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections/{collection_name}/index": {
+      "put": {
+        "tags": [
+          "Indexes"
+        ],
+        "summary": "Create index for field in collection",
+        "description": "Create index for field in collection",
+        "operationId": "create_field_index",
+        "parameters": [
+          {
+            "name": "collection_name",
+            "in": "path",
+            "description": "Name of the collection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "description": "If true, wait for changes to actually happen",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ordering",
+            "in": "query",
+            "description": "define ordering guarantees for the operation",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/WriteOrdering"
+            }
+          },
+          {
+            "name": "timeout",
+            "in": "query",
+            "description": "Timeout for the operation",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Field name",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFieldIndex"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usage": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "time": {
+                      "type": "number",
+                      "format": "float",
+                      "description": "Time spent to process this request",
+                      "example": 0.002
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/UpdateResult"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections": {
+      "get": {
+        "tags": [
+          "Collections"
+        ],
+        "summary": "List collections",
+        "description": "Get list name of all existing collections",
+        "operationId": "get_collections",
+        "responses": {
+          "default": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usage": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "time": {
+                      "type": "number",
+                      "format": "float",
+                      "description": "Time spent to process this request",
+                      "example": 0.002
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/CollectionsResponse"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Serverless only. Maximum number of collections to return.",
+            "schema": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Serverless only. The `next_page_offset` of the previous page. Omit for the first page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/collections/{collection_name}/exists": {
+      "get": {
+        "tags": [
+          "Collections"
+        ],
+        "summary": "Check the existence of a collection",
+        "description": "Returns \"true\" if the given collection name exists, and \"false\" otherwise",
+        "operationId": "collection_exists",
+        "parameters": [
+          {
+            "name": "collection_name",
+            "in": "path",
+            "description": "Name of the collection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usage": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "time": {
+                      "type": "number",
+                      "format": "float",
+                      "description": "Time spent to process this request",
+                      "example": 0.002
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/CollectionExistence"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections/{collection_name}/index/{field_name}": {
+      "delete": {
+        "tags": [
+          "Indexes"
+        ],
+        "summary": "Delete index for field in collection",
+        "description": "Delete field index for collection",
+        "operationId": "delete_field_index",
+        "parameters": [
+          {
+            "name": "collection_name",
+            "in": "path",
+            "description": "Name of the collection",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "field_name",
+            "in": "path",
+            "description": "Name of the field where to delete the index",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "description": "If true, wait for changes to actually happen",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ordering",
+            "in": "query",
+            "description": "define ordering guarantees for the operation",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/WriteOrdering"
+            }
+          },
+          {
+            "name": "timeout",
+            "in": "query",
+            "description": "Timeout for the operation",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usage": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "time": {
+                      "type": "number",
+                      "format": "float",
+                      "description": "Time spent to process this request",
+                      "example": 0.002
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/UpdateResult"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections/{collection_name}/points/{id}": {
+      "get": {
+        "tags": [
+          "Points"
+        ],
+        "summary": "Get point",
+        "description": "Retrieve full information of single point by id",
+        "operationId": "get_point",
+        "parameters": [
+          {
+            "name": "collection_name",
+            "in": "path",
+            "description": "Name of the collection to retrieve from",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the point",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExtendedPointId"
+            }
+          },
+          {
+            "name": "consistency",
+            "in": "query",
+            "description": "Define read consistency guarantees for the operation",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReadConsistency"
+            }
+          },
+          {
+            "name": "timeout",
+            "in": "query",
+            "description": "If set, overrides global timeout for this request. Unit is seconds.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usage": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
+                    },
+                    "time": {
+                      "type": "number",
+                      "format": "float",
+                      "description": "Time spent to process this request",
+                      "example": 0.002
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/Record"
                     }
                   }
                 }
@@ -625,7 +1204,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -734,7 +1321,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -843,7 +1438,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -952,7 +1555,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -1059,7 +1670,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -1168,7 +1787,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -1277,7 +1904,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -1386,7 +2021,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -1489,7 +2132,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -1589,7 +2240,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -1689,7 +2348,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -1703,106 +2370,6 @@
                     },
                     "result": {
                       "$ref": "#/components/schemas/FacetResponse"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/collections/{collection_name}/points/query": {
-      "post": {
-        "tags": [
-          "Search"
-        ],
-        "summary": "Query points",
-        "description": "Universally query points. This endpoint covers all capabilities of search, recommend, discover, filters. But also enables hybrid and multi-stage queries.",
-        "operationId": "query_points",
-        "requestBody": {
-          "description": "Describes the query to make to the collection",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QueryRequest"
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "collection_name",
-            "in": "path",
-            "description": "Name of the collection to query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "consistency",
-            "in": "query",
-            "description": "Define read consistency guarantees for the operation",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/ReadConsistency"
-            }
-          },
-          {
-            "name": "timeout",
-            "in": "query",
-            "description": "If set, overrides global timeout for this request. Unit is seconds.",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": "error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "description": "error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "usage": {
-                      "$ref": "#/components/schemas/Usage"
-                    },
-                    "time": {
-                      "type": "number",
-                      "format": "float",
-                      "description": "Time spent to process this request",
-                      "example": 0.002
-                    },
-                    "status": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "result": {
-                      "$ref": "#/components/schemas/QueryResponse"
                     }
                   }
                 }
@@ -1889,7 +2456,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -1992,7 +2567,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -2092,7 +2675,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -2192,7 +2783,15 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "$ref": "#/components/schemas/Usage"
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Usage"
+                        },
+                        {
+                          "nullable": true
+                        }
+                      ]
                     },
                     "time": {
                       "type": "number",
@@ -2211,565 +2810,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/collections": {
-      "get": {
-        "tags": [
-          "Collections"
-        ],
-        "summary": "List collections",
-        "description": "Lists the caller's collections, newest first, one page at a time. Pass the `next_page_offset` of a page as `offset` to fetch the following one.",
-        "operationId": "list_collections",
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "description": "Maximum number of collections to return.",
-            "schema": {
-              "type": "integer",
-              "format": "uint32",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "description": "Opaque cursor returned as `next_page_offset` by the previous page. Omit for the first page. Clients must not interpret this value.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "result",
-                    "status",
-                    "time"
-                  ],
-                  "properties": {
-                    "result": {
-                      "$ref": "#/components/schemas/ServerlessCollectionsResponse"
-                    },
-                    "status": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "time": {
-                      "type": "number",
-                      "format": "float",
-                      "description": "Time spent to process this request, in seconds.",
-                      "example": 0.002
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/collections/{collection_name}": {
-      "get": {
-        "tags": [
-          "Collections"
-        ],
-        "summary": "Collection info",
-        "description": "Returns the configuration the collection was created with and its current statistics.",
-        "operationId": "get_collection",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CollectionName"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "result",
-                    "status",
-                    "time"
-                  ],
-                  "properties": {
-                    "result": {
-                      "$ref": "#/components/schemas/ServerlessCollectionInfo"
-                    },
-                    "status": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "time": {
-                      "type": "number",
-                      "format": "float",
-                      "description": "Time spent to process this request, in seconds.",
-                      "example": 0.002
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Collections"
-        ],
-        "summary": "Create collection",
-        "description": "Creates a collection with the given tenant-facing configuration. At least one dense or sparse vector is required.\n\nThe operation is idempotent on the name: if a collection with this name already exists it is left untouched and the response carries `created: false`.",
-        "operationId": "create_collection",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CollectionName"
-          }
-        ],
-        "requestBody": {
-          "description": "Configuration of the new collection.",
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ServerlessCollectionConfig"
-              },
-              "examples": {
-                "single_dense": {
-                  "summary": "Single dense vector",
-                  "description": "The simplest collection: one unnamed dense vector, default (`high`) precision, no payload indexes.",
-                  "value": {
-                    "vectors": {
-                      "size": 1536,
-                      "distance": "Cosine"
-                    }
-                  }
-                },
-                "hybrid": {
-                  "summary": "Hybrid search with payload indexes",
-                  "description": "Named dense and sparse vectors for hybrid search, a cheaper `medium` precision tier for the dense embeddings, IDF weighting for the BM25 sparse vector, and a few payload indexes for filtering.",
-                  "value": {
-                    "vectors": {
-                      "text": {
-                        "size": 1024,
-                        "distance": "Cosine",
-                        "precision": "medium"
-                      }
-                    },
-                    "sparse_vectors": {
-                      "bm25": {
-                        "modifier": "idf"
-                      }
-                    },
-                    "payload_indexes": {
-                      "user_id": "keyword",
-                      "created_at": "datetime",
-                      "price": {
-                        "type": "integer",
-                        "lookup": false,
-                        "range": true
-                      },
-                      "title": {
-                        "type": "text",
-                        "tokenizer": "word",
-                        "lowercase": true,
-                        "stopwords": "english",
-                        "scoring": true,
-                        "stemmer": {
-                          "type": "snowball",
-                          "language": "english"
-                        }
-                      },
-                      "offers.price": {
-                        "type": "float",
-                        "nested": "offers"
-                      }
-                    }
-                  }
-                },
-                "multivector": {
-                  "summary": "Late-interaction (multivector) model",
-                  "description": "A ColBERT / ColPali style collection: each point stores several sub-vectors that are compared with max-sim. Aggressive `low` precision keeps the many sub-vectors cheap.",
-                  "value": {
-                    "vectors": {
-                      "colbert": {
-                        "size": 128,
-                        "distance": "Dot",
-                        "multivector": true,
-                        "precision": "low"
-                      }
-                    },
-                    "payload_indexes": {
-                      "doc_id": "uuid",
-                      "page": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "result",
-                    "status",
-                    "time"
-                  ],
-                  "properties": {
-                    "result": {
-                      "$ref": "#/components/schemas/ServerlessCreateCollectionResult"
-                    },
-                    "status": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "time": {
-                      "type": "number",
-                      "format": "float",
-                      "description": "Time spent to process this request, in seconds.",
-                      "example": 0.002
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Collections"
-        ],
-        "summary": "Delete collection",
-        "description": "Deletes the collection and all of its data. Irreversible.",
-        "operationId": "delete_collection",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CollectionName"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "result",
-                    "status",
-                    "time"
-                  ],
-                  "properties": {
-                    "result": {
-                      "type": "boolean",
-                      "description": "`true` once the collection and its data are deleted.",
-                      "example": true
-                    },
-                    "status": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "time": {
-                      "type": "number",
-                      "format": "float",
-                      "description": "Time spent to process this request, in seconds.",
-                      "example": 0.002
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/collections/{collection_name}/exists": {
-      "get": {
-        "tags": [
-          "Collections"
-        ],
-        "summary": "Check the existence of a collection",
-        "description": "Returns `true` if a collection with the given name exists, `false` otherwise. Unlike `GET /collections/{collection_name}` this never answers 404.",
-        "operationId": "collection_exists",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CollectionName"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "result",
-                    "status",
-                    "time"
-                  ],
-                  "properties": {
-                    "result": {
-                      "$ref": "#/components/schemas/ServerlessCollectionExistence"
-                    },
-                    "status": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "time": {
-                      "type": "number",
-                      "format": "float",
-                      "description": "Time spent to process this request, in seconds.",
-                      "example": 0.002
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/collections/{collection_name}/index": {
-      "put": {
-        "tags": [
-          "Collections"
-        ],
-        "summary": "Create payload index",
-        "description": "Indexes a payload field of an existing collection, replacing an index of another kind on the same field.\n\nWithout `wait`, the request returns once it is accepted; the index is then built in the background. Filters on the field are refused until every segment has the index, and `GET /collections/{collection_name}` reports `updates.status: pending` until then.",
-        "operationId": "create_field_index",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CollectionName"
-          },
-          {
-            "$ref": "#/components/parameters/Wait"
-          },
-          {
-            "$ref": "#/components/parameters/Timeout"
-          }
-        ],
-        "requestBody": {
-          "description": "The field to index and the kind of filter it supports.",
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ServerlessCreateFieldIndex"
-              },
-              "examples": {
-                "keyword": {
-                  "summary": "Keyword index",
-                  "description": "Exact match on a string field, given as the bare index type.",
-                  "value": {
-                    "field_name": "user_id",
-                    "field_schema": "keyword"
-                  }
-                },
-                "text": {
-                  "summary": "Full-text index with options",
-                  "description": "Full-text filtering on a nested field, given as an object with options.",
-                  "value": {
-                    "field_name": "meta.title",
-                    "field_schema": {
-                      "type": "text",
-                      "tokenizer": "word",
-                      "lowercase": true,
-                      "stopwords": "english"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "result",
-                    "status",
-                    "time"
-                  ],
-                  "properties": {
-                    "result": {
-                      "$ref": "#/components/schemas/ServerlessUpdateResult"
-                    },
-                    "status": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "time": {
-                      "type": "number",
-                      "format": "float",
-                      "description": "Time spent to process this request, in seconds.",
-                      "example": 0.002
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/collections/{collection_name}/index/{field_name}": {
-      "delete": {
-        "tags": [
-          "Collections"
-        ],
-        "summary": "Delete payload index",
-        "description": "Removes a payload field's index from an existing collection. Without `wait`, the request returns once it is accepted.",
-        "operationId": "delete_field_index",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CollectionName"
-          },
-          {
-            "name": "field_name",
-            "in": "path",
-            "required": true,
-            "description": "The indexed payload field, as a JSON path, e.g. `user_id` or `meta.tags`.",
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "example": "user_id"
-          },
-          {
-            "$ref": "#/components/parameters/Wait"
-          },
-          {
-            "$ref": "#/components/parameters/Timeout"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "successful operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "result",
-                    "status",
-                    "time"
-                  ],
-                  "properties": {
-                    "result": {
-                      "$ref": "#/components/schemas/ServerlessUpdateResult"
-                    },
-                    "status": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "time": {
-                      "type": "number",
-                      "format": "float",
-                      "description": "Time spent to process this request, in seconds.",
-                      "example": 0.002
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -2800,6 +2840,186 @@
           }
         }
       },
+      "CollectionsResponse": {
+        "type": "object",
+        "required": [
+          "collections"
+        ],
+        "properties": {
+          "collections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionDescription"
+            }
+          },
+          "next_page_offset": {
+            "description": "Serverless only. Pass as `offset` to get the next page. Absent on the last page.",
+            "type": "string"
+          }
+        },
+        "example": {
+          "collections": [
+            {
+              "name": "arxiv-title"
+            },
+            {
+              "name": "arxiv-abstract"
+            },
+            {
+              "name": "medium-title"
+            },
+            {
+              "name": "medium-text"
+            }
+          ]
+        }
+      },
+      "CollectionDescription": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "description": "Serverless only. Estimated stored bytes, which the collection size limit applies to: indexed segments as of the last optimization plus a fixed estimate per unindexed one.",
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        }
+      },
+      "CollectionInfo": {
+        "description": "Current statistics and configuration of the collection",
+        "type": "object",
+        "required": [
+          "config",
+          "payload_schema",
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/CollectionStatus"
+          },
+          "indexed_vectors_count": {
+            "description": "Approximate number of indexed vectors in the collection. Indexed vectors in large segments are faster to query, as it is stored in a specialized vector index.",
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "nullable": true
+          },
+          "points_count": {
+            "description": "Approximate number of points (vectors + payloads) in collection. Each point could be accessed by unique id.",
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "nullable": true
+          },
+          "config": {
+            "$ref": "#/components/schemas/CollectionConfig"
+          },
+          "payload_schema": {
+            "description": "Types of stored payload",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PayloadIndexInfo"
+            }
+          },
+          "size_bytes": {
+            "description": "Serverless only. Estimated stored bytes, which the collection size limit applies to: indexed segments as of the last optimization plus a fixed estimate per unindexed one.",
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        }
+      },
+      "CollectionStatus": {
+        "description": "Current state of the collection. `Green` - all good. `Yellow` - optimization is running, 'Grey' - optimizations are possible but not triggered, `Red` - some operations failed and was not recovered",
+        "type": "string",
+        "enum": [
+          "green",
+          "yellow",
+          "grey",
+          "red"
+        ]
+      },
+      "CollectionConfig": {
+        "description": "Information about the collection configuration",
+        "type": "object",
+        "required": [
+          "params"
+        ],
+        "properties": {
+          "params": {
+            "$ref": "#/components/schemas/CollectionParams"
+          }
+        }
+      },
+      "CollectionParams": {
+        "type": "object",
+        "properties": {
+          "vectors": {
+            "$ref": "#/components/schemas/VectorsConfig"
+          },
+          "sparse_vectors": {
+            "description": "Configuration of the sparse vector storage",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SparseVectorParams"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "VectorsConfig": {
+        "description": "Vector params separator for single and multiple vector modes Single mode:\n\n{ \"size\": 128, \"distance\": \"Cosine\" }\n\nor multiple mode:\n\n{ \"default\": { \"size\": 128, \"distance\": \"Cosine\" } }",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/VectorParams"
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/VectorParams"
+            }
+          }
+        ]
+      },
+      "VectorParams": {
+        "description": "Params of single vector data storage",
+        "type": "object",
+        "required": [
+          "distance",
+          "size"
+        ],
+        "properties": {
+          "size": {
+            "description": "Size of a vectors used",
+            "type": "integer",
+            "format": "uint64",
+            "maximum": 65536,
+            "minimum": 1
+          },
+          "distance": {
+            "$ref": "#/components/schemas/Distance"
+          },
+          "multivector_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MultiVectorConfig"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
+          "precision": {
+            "$ref": "#/components/schemas/PrecisionTier"
+          }
+        }
+      },
       "Distance": {
         "description": "Type of internal tags, build from payload Distance function types used to compare vectors",
         "type": "string",
@@ -2827,6 +3047,26 @@
           "max_sim"
         ]
       },
+      "SparseVectorParams": {
+        "description": "Params of single sparse vector data storage",
+        "type": "object",
+        "properties": {
+          "modifier": {
+            "description": "Configures addition value modifications for sparse vectors. Default: none",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Modifier"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
+          "precision": {
+            "$ref": "#/components/schemas/PrecisionTier"
+          }
+        }
+      },
       "Modifier": {
         "description": "If used, include weight modification, which will be applied to sparse vectors at query time: None - no modification (default) Idf - inverse document frequency, based on statistics of the collection",
         "type": "string",
@@ -2842,6 +3082,261 @@
           "city": "London",
           "color": "green"
         }
+      },
+      "PayloadIndexInfo": {
+        "description": "Display payload field type & index information",
+        "type": "object",
+        "required": [
+          "data_type"
+        ],
+        "properties": {
+          "data_type": {
+            "$ref": "#/components/schemas/PayloadSchemaType"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayloadSchemaParams"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          }
+        }
+      },
+      "PayloadSchemaType": {
+        "description": "All possible names of payload types",
+        "type": "string",
+        "enum": [
+          "keyword",
+          "integer",
+          "float",
+          "geo",
+          "text",
+          "bool",
+          "datetime",
+          "uuid"
+        ]
+      },
+      "PayloadSchemaParams": {
+        "description": "Payload type with parameters",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/KeywordIndexParams"
+          },
+          {
+            "$ref": "#/components/schemas/IntegerIndexParams"
+          },
+          {
+            "$ref": "#/components/schemas/FloatIndexParams"
+          },
+          {
+            "$ref": "#/components/schemas/GeoIndexParams"
+          },
+          {
+            "$ref": "#/components/schemas/TextIndexParams"
+          },
+          {
+            "$ref": "#/components/schemas/BoolIndexParams"
+          },
+          {
+            "$ref": "#/components/schemas/DatetimeIndexParams"
+          },
+          {
+            "$ref": "#/components/schemas/UuidIndexParams"
+          }
+        ]
+      },
+      "KeywordIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/KeywordIndexType"
+          },
+          "prefix": {
+            "description": "If true, enable prefix matching (`match: { \"prefix\": ... }`) on this field. Default: false.",
+            "type": "boolean",
+            "nullable": true
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "KeywordIndexType": {
+        "type": "string",
+        "enum": [
+          "keyword"
+        ]
+      },
+      "IntegerIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/IntegerIndexType"
+          },
+          "lookup": {
+            "description": "If true - support direct lookups. Default is true.",
+            "type": "boolean",
+            "nullable": true
+          },
+          "range": {
+            "description": "If true - support ranges filters. Default is true.",
+            "type": "boolean",
+            "nullable": true
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "IntegerIndexType": {
+        "type": "string",
+        "enum": [
+          "integer"
+        ]
+      },
+      "FloatIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/FloatIndexType"
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "FloatIndexType": {
+        "type": "string",
+        "enum": [
+          "float"
+        ]
+      },
+      "GeoIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/GeoIndexType"
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "GeoIndexType": {
+        "type": "string",
+        "enum": [
+          "geo"
+        ]
+      },
+      "TextIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/TextIndexType"
+          },
+          "tokenizer": {
+            "$ref": "#/components/schemas/TokenizerType"
+          },
+          "min_token_len": {
+            "description": "Minimum characters to be tokenized.",
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "nullable": true
+          },
+          "max_token_len": {
+            "description": "Maximum characters to be tokenized.",
+            "type": "integer",
+            "format": "uint",
+            "minimum": 0,
+            "nullable": true
+          },
+          "lowercase": {
+            "description": "If true, lowercase all tokens. Default: true.",
+            "type": "boolean",
+            "nullable": true
+          },
+          "ascii_folding": {
+            "description": "If true, normalize tokens by folding accented characters to ASCII (e.g., \"a\u00e7\u00e3o\" -> \"acao\"). Default: false.",
+            "type": "boolean",
+            "nullable": true
+          },
+          "phrase_matching": {
+            "description": "If true, support phrase matching. Default: false.",
+            "type": "boolean",
+            "nullable": true
+          },
+          "stopwords": {
+            "description": "Ignore this set of tokens. Can select from predefined languages and/or provide a custom set.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StopwordsInterface"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
+          "stemmer": {
+            "description": "Algorithm for stemming. Default: disabled.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StemmingAlgorithm"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
+          "scoring": {
+            "description": "Enable ranking points by BM25 over this field; `true` for the defaults. Changing it rebuilds the index. Default: disabled.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextScoringInterface"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].title`. The field must be inside the array's elements. Every query on the field, not only nested filters, treats each element as its own document: a condition matches a point when a single element matches it, and BM25 scores elements separately. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "TextIndexType": {
+        "type": "string",
+        "enum": [
+          "text"
+        ]
       },
       "TokenizerType": {
         "type": "string",
@@ -2994,6 +3489,102 @@
         "type": "string",
         "enum": [
           "none"
+        ]
+      },
+      "TextScoringInterface": {
+        "description": "BM25 scoring for a text index: `true` for the default parameters, `false` to disable it, or the parameters themselves.",
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "$ref": "#/components/schemas/TextScoringParams"
+          }
+        ]
+      },
+      "TextScoringParams": {
+        "description": "Parameters of ranking over a text index. The index records the length of each document, which BM25 normalizes by. `k1` and `b` are set per query.",
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/TextScoringType"
+          }
+        }
+      },
+      "TextScoringType": {
+        "description": "How a text index ranks documents.",
+        "type": "string",
+        "enum": [
+          "bm25"
+        ]
+      },
+      "BoolIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/BoolIndexType"
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "BoolIndexType": {
+        "type": "string",
+        "enum": [
+          "bool"
+        ]
+      },
+      "DatetimeIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DatetimeIndexType"
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "DatetimeIndexType": {
+        "type": "string",
+        "enum": [
+          "datetime"
+        ]
+      },
+      "UuidIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/UuidIndexType"
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UuidIndexType": {
+        "type": "string",
+        "enum": [
+          "uuid"
         ]
       },
       "PointRequest": {
@@ -4366,6 +4957,48 @@
           }
         }
       },
+      "CreateCollection": {
+        "description": "Operation for creating new collection and (optionally) specify index params",
+        "type": "object",
+        "properties": {
+          "vectors": {
+            "$ref": "#/components/schemas/VectorsConfig"
+          },
+          "sparse_vectors": {
+            "description": "Sparse vector data config.",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SparseVectorParams"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "CreateFieldIndex": {
+        "type": "object",
+        "required": [
+          "field_name",
+          "field_schema"
+        ],
+        "properties": {
+          "field_name": {
+            "type": "string"
+          },
+          "field_schema": {
+            "$ref": "#/components/schemas/PayloadFieldSchema"
+          }
+        }
+      },
+      "PayloadFieldSchema": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/PayloadSchemaType"
+          },
+          {
+            "$ref": "#/components/schemas/PayloadSchemaParams"
+          }
+        ]
+      },
       "PointsSelector": {
         "anyOf": [
           {
@@ -5052,18 +5685,6 @@
           }
         }
       },
-      "VectorStorageDatatype": {
-        "description": "Storage types for vectors",
-        "type": "string",
-        "enum": [
-          "float32",
-          "float16",
-          "uint8",
-          "turbo4",
-          "turbo8",
-          "turbo16"
-        ]
-      },
       "HardwareUsage": {
         "description": "Usage of the hardware resources, spent to process the request",
         "type": "object",
@@ -5072,78 +5693,67 @@
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "payload_io_read": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "payload_io_write": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "payload_index_io_read": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "payload_index_io_write": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "vector_io_read": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "vector_io_write": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "remote_io_cached_read": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "remote_io_non_cached_read": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "updated_bytes": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           },
           "updated_indexed_bytes": {
             "type": "integer",
             "format": "uint",
             "minimum": 0,
-            "nullable": true,
-            "x-omitempty": true
+            "nullable": true
           }
         }
       },
@@ -5463,6 +6073,18 @@
         "properties": {
           "delete_vectors": {
             "$ref": "#/components/schemas/DeleteVectors"
+          }
+        }
+      },
+      "CollectionExistence": {
+        "description": "State of existence of a collection, true = exists, false = does not exist",
+        "type": "object",
+        "required": [
+          "exists"
+        ],
+        "properties": {
+          "exists": {
+            "type": "boolean"
           }
         }
       },
@@ -7358,123 +7980,8 @@
           }
         }
       },
-      "VectorNameConfig": {
-        "description": "Configuration for creating a new named vector.\n\nContains only the immutable properties that define a vector space. Storage type, index, and quantization are determined automatically based on the segment type and can be configured separately later.\n\nExample JSON for a dense vector: ```json { \"dense\": { \"size\": 768, \"distance\": \"Cosine\" } } ```\n\nExample JSON for a sparse vector: ```json { \"sparse\": { \"modifier\": \"Idf\" } } ```",
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/DenseVectorNameConfig"
-          },
-          {
-            "$ref": "#/components/schemas/SparseVectorNameConfig"
-          }
-        ]
-      },
-      "DenseVectorNameConfig": {
-        "description": "Wrapper for dense vector creation config.",
-        "type": "object",
-        "required": [
-          "dense"
-        ],
-        "properties": {
-          "dense": {
-            "$ref": "#/components/schemas/DenseVectorConfig"
-          }
-        }
-      },
-      "DenseVectorConfig": {
-        "description": "Configuration for creating a new dense named vector.\n\nOnly includes properties that define the vector space and cannot be changed after creation. Storage type, index type, and quantization are inferred.",
-        "type": "object",
-        "required": [
-          "distance",
-          "size"
-        ],
-        "properties": {
-          "size": {
-            "description": "Dimensionality of the vectors",
-            "type": "integer",
-            "format": "uint",
-            "maximum": 65536,
-            "minimum": 1
-          },
-          "distance": {
-            "$ref": "#/components/schemas/Distance"
-          },
-          "multivector_config": {
-            "description": "Configuration for multi-vector points (e.g., ColBERT)",
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MultiVectorConfig"
-              },
-              {
-                "nullable": true
-              }
-            ]
-          },
-          "datatype": {
-            "description": "Element storage type (Float32, Float16, Uint8, Turbo4, Turbo8, Turbo16)",
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VectorStorageDatatype"
-              },
-              {
-                "nullable": true
-              }
-            ]
-          }
-        }
-      },
-      "SparseVectorNameConfig": {
-        "description": "Wrapper for sparse vector creation config.",
-        "type": "object",
-        "required": [
-          "sparse"
-        ],
-        "properties": {
-          "sparse": {
-            "$ref": "#/components/schemas/SparseVectorConfig"
-          }
-        }
-      },
-      "SparseVectorConfig": {
-        "description": "Configuration for creating a new sparse named vector.\n\nOnly includes properties that define the vector space and cannot be changed after creation.",
-        "type": "object",
-        "properties": {
-          "modifier": {
-            "description": "Value modifier for sparse vectors (e.g., IDF)",
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Modifier"
-              },
-              {
-                "nullable": true
-              }
-            ]
-          },
-          "datatype": {
-            "description": "Datatype used to store weights in the index",
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VectorStorageDatatype"
-              },
-              {
-                "nullable": true
-              }
-            ]
-          }
-        }
-      },
-      "ServerlessDistance": {
-        "description": "Distance metric used to compare dense vectors. Same values as the Qdrant server API.",
-        "type": "string",
-        "enum": [
-          "Cosine",
-          "Euclid",
-          "Dot",
-          "Manhattan"
-        ]
-      },
-      "ServerlessPrecisionTier": {
-        "description": "How much of the original vector precision may be traded for cost.\n\n- `low`: aggressive compression, lowest cost, approximate results.\n- `medium`: moderate compression with a small accuracy trade-off.\n- `high`: light compression, near-exact results (default).\n- `full`: no lossy compression, exact vectors fully in memory. Highest cost.\n\nThe serverless manager turns the tier into a concrete quantization and datatype choice; scalar, product or binary quantization and their parameters are never chosen directly.",
+      "PrecisionTier": {
+        "description": "Serverless only. How much of the original vector precision may be traded for cost.\n\n- `low`: aggressive compression, lowest cost, approximate results.\n- `medium`: moderate compression with a small accuracy trade-off.\n- `high`: light compression, near-exact results (default).\n- `full`: no lossy compression, exact vectors fully in memory. Highest cost.\n\nServerless turns the tier into a quantization and datatype choice.",
         "type": "string",
         "enum": [
           "low",
@@ -7483,823 +7990,6 @@
           "full"
         ],
         "default": "high"
-      },
-      "ServerlessDenseVectorConfig": {
-        "description": "Configuration of a single dense (embedding) vector.",
-        "type": "object",
-        "required": [
-          "size",
-          "distance"
-        ],
-        "properties": {
-          "size": {
-            "description": "Dimensionality of the embedding, e.g. 512 (CLIP), 1536, 3072.",
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 1,
-            "maximum": 65536,
-            "example": 1536
-          },
-          "distance": {
-            "$ref": "#/components/schemas/ServerlessDistance"
-          },
-          "multivector": {
-            "description": "Store several sub-vectors per point and compare them with max-sim, for late-interaction models (ColBERT, ColPali, ...). Default: false.",
-            "type": "boolean",
-            "default": false
-          },
-          "precision": {
-            "$ref": "#/components/schemas/ServerlessPrecisionTier"
-          }
-        }
-      },
-      "ServerlessVectorsConfig": {
-        "description": "Dense vectors of the collection, in one of two shapes, as in the Qdrant server API.\n\nA single unnamed vector:\n\n```json\n{ \"size\": 1536, \"distance\": \"Cosine\" }\n```\n\nor several named vectors:\n\n```json\n{ \"text\": { \"size\": 1536, \"distance\": \"Cosine\" }, \"image\": { \"size\": 512, \"distance\": \"Dot\" } }\n```\n\nA collection has either the single unnamed vector or named ones, never both.",
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/ServerlessDenseVectorConfig"
-          },
-          {
-            "type": "object",
-            "description": "Named dense vectors, keyed by vector name.",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ServerlessDenseVectorConfig"
-            }
-          }
-        ]
-      },
-      "ServerlessModifier": {
-        "description": "Weight modification applied to sparse vectors at query time.\n\n- `none`: no modification (default).\n- `idf`: inverse document frequency, based on statistics of the collection. Enable for BM25-style models.",
-        "type": "string",
-        "enum": [
-          "none",
-          "idf"
-        ],
-        "default": "none"
-      },
-      "ServerlessSparseVectorConfig": {
-        "description": "Configuration of a single sparse vector.",
-        "type": "object",
-        "properties": {
-          "modifier": {
-            "$ref": "#/components/schemas/ServerlessModifier"
-          },
-          "precision": {
-            "$ref": "#/components/schemas/ServerlessPrecisionTier"
-          }
-        }
-      },
-      "ServerlessPayloadIndexType": {
-        "description": "Kind of filter a payload field supports. Use the bare name when the index needs no options, e.g. `\"user_id\": \"keyword\"`.\n\n- `keyword`: exact match on strings, e.g. `color: \"red\"`.\n- `integer`: exact match and range filters on integers, e.g. `age: 25`.\n- `float`: range filters on floating point (and integer) numbers, e.g. `price: 99.5`.\n- `uuid`: exact match on UUID strings; like `keyword` but stored compactly.\n- `datetime`: range filters on RFC 3339 datetimes, e.g. `created_at: \"2023-02-08T10:49:00Z\"`.\n- `text`: full-text filtering on strings.\n- `geo`: radius, bounding box and polygon filters on `{ lon, lat }` values.\n- `bool`: exact match on booleans, e.g. `is_active: true`.",
-        "type": "string",
-        "enum": [
-          "keyword",
-          "integer",
-          "float",
-          "uuid",
-          "datetime",
-          "text",
-          "geo",
-          "bool"
-        ]
-      },
-      "ServerlessKeywordIndexParams": {
-        "description": "Exact match on string values, e.g. `color: \"red\"`.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "keyword"
-            ]
-          },
-          "prefix": {
-            "description": "Enable prefix matching (`match: { \"prefix\": ... }`) on this field. Default: false.",
-            "type": "boolean",
-            "default": false
-          },
-          "nested": {
-            "$ref": "#/components/schemas/ServerlessNestedPayloadIndex"
-          }
-        }
-      },
-      "ServerlessIntegerIndexParams": {
-        "description": "Exact match and/or range filters on integers, e.g. `age: 25`. Both are on by default; turning one off shrinks the index.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "integer"
-            ]
-          },
-          "lookup": {
-            "description": "Support exact-match filters. Default: true.",
-            "type": "boolean",
-            "default": true
-          },
-          "range": {
-            "description": "Support range filters. Default: true.",
-            "type": "boolean",
-            "default": true
-          },
-          "nested": {
-            "$ref": "#/components/schemas/ServerlessNestedPayloadIndex"
-          }
-        }
-      },
-      "ServerlessFloatIndexParams": {
-        "description": "Range filters on floating point (and integer) numbers, e.g. `price: 99.5`.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "float"
-            ]
-          },
-          "nested": {
-            "$ref": "#/components/schemas/ServerlessNestedPayloadIndex"
-          }
-        }
-      },
-      "ServerlessUuidIndexParams": {
-        "description": "Exact match on UUID strings; like `keyword` but stored compactly.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "uuid"
-            ]
-          },
-          "nested": {
-            "$ref": "#/components/schemas/ServerlessNestedPayloadIndex"
-          }
-        }
-      },
-      "ServerlessDatetimeIndexParams": {
-        "description": "Range filters on RFC 3339 datetimes, e.g. `created_at: \"2023-02-08T10:49:00Z\"`.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "datetime"
-            ]
-          },
-          "nested": {
-            "$ref": "#/components/schemas/ServerlessNestedPayloadIndex"
-          }
-        }
-      },
-      "ServerlessGeoIndexParams": {
-        "description": "Geo radius, bounding box and polygon filters on `{ lon, lat }` values.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "geo"
-            ]
-          },
-          "nested": {
-            "$ref": "#/components/schemas/ServerlessNestedPayloadIndex"
-          }
-        }
-      },
-      "ServerlessBoolIndexParams": {
-        "description": "Exact match on booleans, e.g. `is_active: true`.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "bool"
-            ]
-          },
-          "nested": {
-            "$ref": "#/components/schemas/ServerlessNestedPayloadIndex"
-          }
-        }
-      },
-      "ServerlessTokenizer": {
-        "description": "Full-text tokenizer. Same values as the Qdrant server API.\n\n- `prefix`: index every prefix of each token.\n- `whitespace`: split on whitespace (default).\n- `word`: split on word boundaries.\n- `multilingual`: language-aware tokenization.\n- `code`: split source code into identifiers and their camelCase / snake_case subwords.",
-        "type": "string",
-        "enum": [
-          "prefix",
-          "whitespace",
-          "word",
-          "multilingual",
-          "code"
-        ],
-        "default": "whitespace"
-      },
-      "ServerlessLanguage": {
-        "description": "Language name as accepted by the Qdrant server API, lowercase, e.g. `english`, `german`, `spanish`.",
-        "type": "string",
-        "example": "english"
-      },
-      "ServerlessStopwordsSet": {
-        "description": "Tokens ignored by a full-text index. Predefined language lists and custom tokens are merged.",
-        "type": "object",
-        "properties": {
-          "languages": {
-            "description": "Languages whose predefined stopword lists to apply.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ServerlessLanguage"
-            },
-            "uniqueItems": true
-          },
-          "custom": {
-            "description": "Extra stopwords to ignore, merged with the language lists.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "uniqueItems": true
-          }
-        }
-      },
-      "ServerlessStopwords": {
-        "description": "Tokens to ignore at index and query time. Either a single language name, e.g. `\"english\"`, or a set combining several languages and custom tokens.",
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/ServerlessLanguage"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessStopwordsSet"
-          }
-        ]
-      },
-      "ServerlessSnowballParams": {
-        "description": "Snowball stemmer for the given language.",
-        "type": "object",
-        "required": [
-          "type",
-          "language"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "snowball"
-            ]
-          },
-          "language": {
-            "$ref": "#/components/schemas/ServerlessLanguage"
-          }
-        }
-      },
-      "ServerlessDisabledStemmerParams": {
-        "description": "Explicitly disable stemming (overrides any language default).",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "disabled"
-            ]
-          }
-        }
-      },
-      "ServerlessNestedPayloadIndex": {
-        "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The indexed field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Unset: disabled.",
-        "type": "string",
-        "minLength": 1,
-        "example": "offers"
-      },
-      "ServerlessTextScoringType": {
-        "description": "How a text index ranks documents.",
-        "type": "string",
-        "enum": [
-          "bm25"
-        ]
-      },
-      "ServerlessTextScoringParams": {
-        "description": "Parameters of ranking over a text index. The index records the length of each document, which BM25 normalizes by. `k` and `b` are set per query.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "$ref": "#/components/schemas/ServerlessTextScoringType"
-          }
-        }
-      },
-      "ServerlessTextScoring": {
-        "description": "BM25 scoring for a text index: `true` for the default parameters, `false` to disable it, or the parameters themselves. Changing it rebuilds the index. Default: disabled.",
-        "anyOf": [
-          {
-            "type": "boolean"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessTextScoringParams"
-          }
-        ]
-      },
-      "ServerlessStemmingAlgorithm": {
-        "description": "Stemming algorithm for a full-text index. Unset: no stemming.",
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/ServerlessSnowballParams"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessDisabledStemmerParams"
-          }
-        ],
-        "discriminator": {
-          "propertyName": "type",
-          "mapping": {
-            "snowball": "#/components/schemas/ServerlessSnowballParams",
-            "disabled": "#/components/schemas/ServerlessDisabledStemmerParams"
-          }
-        }
-      },
-      "ServerlessTextIndexParams": {
-        "description": "Full-text filtering on string values.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "text"
-            ]
-          },
-          "tokenizer": {
-            "$ref": "#/components/schemas/ServerlessTokenizer"
-          },
-          "lowercase": {
-            "description": "Lowercase text before indexing. Default: true.",
-            "type": "boolean",
-            "default": true
-          },
-          "phrase_matching": {
-            "description": "Support phrase queries; builds extra index structure. Default: true.",
-            "type": "boolean",
-            "default": true
-          },
-          "min_token_len": {
-            "description": "Minimum token length to index.",
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 0
-          },
-          "max_token_len": {
-            "description": "Maximum token length to index.",
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 0
-          },
-          "ascii_folding": {
-            "description": "Fold accented characters to ASCII (e.g. `a\u00e7\u00e3o` -> `acao`). Default: false.",
-            "type": "boolean",
-            "default": false
-          },
-          "stopwords": {
-            "$ref": "#/components/schemas/ServerlessStopwords"
-          },
-          "stemmer": {
-            "$ref": "#/components/schemas/ServerlessStemmingAlgorithm"
-          },
-          "scoring": {
-            "$ref": "#/components/schemas/ServerlessTextScoring"
-          },
-          "nested": {
-            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].title`. The field must be inside the array's elements. Every query on the field, not only nested filters, treats each element as its own document: a condition matches a point when a single element matches it, and BM25 scores elements separately. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
-            "type": "string",
-            "minLength": 1,
-            "example": "offers"
-          }
-        }
-      },
-      "ServerlessPayloadIndexParams": {
-        "description": "A payload index with options. `type` selects the kind of filter the field supports.",
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/ServerlessKeywordIndexParams"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessIntegerIndexParams"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessFloatIndexParams"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessUuidIndexParams"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessDatetimeIndexParams"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessTextIndexParams"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessGeoIndexParams"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessBoolIndexParams"
-          }
-        ],
-        "discriminator": {
-          "propertyName": "type",
-          "mapping": {
-            "keyword": "#/components/schemas/ServerlessKeywordIndexParams",
-            "integer": "#/components/schemas/ServerlessIntegerIndexParams",
-            "float": "#/components/schemas/ServerlessFloatIndexParams",
-            "uuid": "#/components/schemas/ServerlessUuidIndexParams",
-            "datetime": "#/components/schemas/ServerlessDatetimeIndexParams",
-            "text": "#/components/schemas/ServerlessTextIndexParams",
-            "geo": "#/components/schemas/ServerlessGeoIndexParams",
-            "bool": "#/components/schemas/ServerlessBoolIndexParams"
-          }
-        }
-      },
-      "ServerlessPayloadIndexConfig": {
-        "description": "One payload index, as in the Qdrant server API: either the bare index type, e.g. `\"keyword\"`, or an object with options, e.g. `{ \"type\": \"text\", \"tokenizer\": \"word\" }`.\n\nOnly the kind of filter the field supports is chosen here; storage placement of the index is the manager's decision.",
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/ServerlessPayloadIndexType"
-          },
-          {
-            "$ref": "#/components/schemas/ServerlessPayloadIndexParams"
-          }
-        ]
-      },
-      "ServerlessCreateFieldIndex": {
-        "description": "A payload index to add to an existing collection. Field names follow the Qdrant server API.",
-        "type": "object",
-        "required": [
-          "field_name",
-          "field_schema"
-        ],
-        "properties": {
-          "field_name": {
-            "description": "The payload field to index, as a JSON path, e.g. `user_id` or `meta.tags`.",
-            "type": "string",
-            "minLength": 1,
-            "example": "user_id"
-          },
-          "field_schema": {
-            "$ref": "#/components/schemas/ServerlessPayloadIndexConfig"
-          }
-        }
-      },
-      "ServerlessCollectionStatus": {
-        "description": "Collection status, as in the qdrant server API.\n\n- `green`: all segments are optimized.\n- `yellow`: optimization is pending or running; the collection stays searchable.",
-        "type": "string",
-        "enum": [
-          "green",
-          "yellow"
-        ]
-      },
-      "ServerlessUpdatesStatus": {
-        "description": "Whether acknowledged writes have been applied.\n\n- `applied`: every acknowledged write is applied and visible to search.\n- `pending`: some acknowledged writes are still queued and not yet visible to search.",
-        "type": "string",
-        "enum": [
-          "applied",
-          "pending"
-        ]
-      },
-      "ServerlessUpdatesInfo": {
-        "description": "Progress of acknowledged writes to a collection.",
-        "type": "object",
-        "required": [
-          "status"
-        ],
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/ServerlessUpdatesStatus"
-          }
-        }
-      },
-      "ServerlessCollectionConfig": {
-        "description": "The tenant-facing configuration of a collection. Unlike the Qdrant server API it is deliberately small: the serverless manager turns it into concrete Qdrant settings (HNSW, quantization, storage placement, ...), which are never exposed.\n\nAt least one dense or sparse vector is required.",
-        "type": "object",
-        "properties": {
-          "vectors": {
-            "$ref": "#/components/schemas/ServerlessVectorsConfig"
-          },
-          "sparse_vectors": {
-            "description": "Sparse vectors, keyed by vector name.",
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ServerlessSparseVectorConfig"
-            }
-          },
-          "payload_indexes": {
-            "description": "Payload indexes, keyed by payload field name (a JSON path, e.g. `user_id` or `meta.tags`).",
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ServerlessPayloadIndexConfig"
-            }
-          }
-        },
-        "example": {
-          "vectors": {
-            "text": {
-              "size": 1024,
-              "distance": "Cosine",
-              "precision": "medium"
-            }
-          },
-          "sparse_vectors": {
-            "bm25": {
-              "modifier": "idf"
-            }
-          },
-          "payload_indexes": {
-            "user_id": "keyword",
-            "created_at": "datetime",
-            "price": {
-              "type": "integer",
-              "lookup": false,
-              "range": true
-            },
-            "title": {
-              "type": "text",
-              "tokenizer": "word",
-              "lowercase": true,
-              "stopwords": "english",
-              "scoring": true,
-              "stemmer": {
-                "type": "snowball",
-                "language": "english"
-              }
-            },
-            "offers.price": {
-              "type": "float",
-              "nested": "offers"
-            }
-          }
-        }
-      },
-      "ServerlessCreateCollectionResult": {
-        "description": "Outcome of a create. Creating a collection that already exists is not an error: `created` is `false` and the existing collection is left untouched.",
-        "type": "object",
-        "required": [
-          "name",
-          "created"
-        ],
-        "properties": {
-          "name": {
-            "description": "Name of the collection.",
-            "type": "string",
-            "example": "documents"
-          },
-          "created": {
-            "description": "`true` if the collection was created by this request, `false` if it already existed.",
-            "type": "boolean",
-            "example": true
-          }
-        }
-      },
-      "ServerlessCollectionInfo": {
-        "description": "Configuration and statistics of a collection.",
-        "type": "object",
-        "required": [
-          "name",
-          "config"
-        ],
-        "properties": {
-          "name": {
-            "description": "Name of the collection.",
-            "type": "string"
-          },
-          "config": {
-            "$ref": "#/components/schemas/ServerlessCollectionConfig"
-          },
-          "points_count": {
-            "description": "Number of available points as of the last applied write (eventually consistent). `null` until the first statistics have been collected for the collection.",
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 0,
-            "nullable": true
-          },
-          "status": {
-            "$ref": "#/components/schemas/ServerlessCollectionStatus"
-          },
-          "size_bytes": {
-            "description": "Estimated stored bytes, which the collection size limit applies to: indexed segments as of the last optimization plus a fixed estimate per unindexed one.",
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 0,
-            "nullable": true
-          },
-          "indexed_vectors_count": {
-            "description": "Approximate number of vectors in indexed segments; the rest are searched exhaustively until an optimization indexes them.",
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 0,
-            "nullable": true
-          },
-          "updates": {
-            "description": "Progress of acknowledged writes. `null` when it could not be determined.",
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ServerlessUpdatesInfo"
-              }
-            ]
-          }
-        },
-        "example": {
-          "name": "documents",
-          "config": {
-            "vectors": {
-              "text": {
-                "size": 1024,
-                "distance": "Cosine",
-                "multivector": false,
-                "precision": "medium"
-              }
-            },
-            "sparse_vectors": {
-              "bm25": {
-                "modifier": "idf",
-                "precision": "high"
-              }
-            },
-            "payload_indexes": {
-              "user_id": {
-                "type": "keyword",
-                "prefix": false
-              },
-              "created_at": {
-                "type": "datetime"
-              }
-            }
-          },
-          "points_count": 12873,
-          "status": "green",
-          "size_bytes": 481203712,
-          "indexed_vectors_count": 12873,
-          "updates": {
-            "status": "applied"
-          }
-        }
-      },
-      "ServerlessCollectionSummary": {
-        "description": "One collection in a listing.",
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
-            "description": "Name of the collection.",
-            "type": "string"
-          },
-          "points_count": {
-            "description": "Number of available points as of the last applied write (eventually consistent). `null` until the first statistics have been collected for the collection.",
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 0,
-            "nullable": true
-          },
-          "size_bytes": {
-            "description": "Estimated stored bytes, which the collection size limit applies to: indexed segments as of the last optimization plus a fixed estimate per unindexed one.",
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 0,
-            "nullable": true
-          }
-        }
-      },
-      "ServerlessCollectionsResponse": {
-        "description": "A page of the caller's collections.",
-        "type": "object",
-        "required": [
-          "collections"
-        ],
-        "properties": {
-          "collections": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ServerlessCollectionSummary"
-            }
-          },
-          "next_page_offset": {
-            "description": "Opaque cursor to pass as `offset` to retrieve the next page. `null` when there are no more results. Clients must not interpret this value.",
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "example": {
-          "collections": [
-            {
-              "name": "documents",
-              "points_count": 12873
-            },
-            {
-              "name": "images",
-              "points_count": 4096
-            },
-            {
-              "name": "just-created",
-              "points_count": null
-            }
-          ],
-          "next_page_offset": "eyJsYXN0IjoianVzdC1jcmVhdGVkIn0"
-        }
-      },
-      "ServerlessCollectionExistence": {
-        "description": "Whether a collection exists.",
-        "type": "object",
-        "required": [
-          "exists"
-        ],
-        "properties": {
-          "exists": {
-            "type": "boolean"
-          }
-        }
-      },
-      "ServerlessErrorResponse": {
-        "type": "object",
-        "properties": {
-          "time": {
-            "type": "number",
-            "format": "float",
-            "description": "Time spent to process this request, in seconds."
-          },
-          "status": {
-            "type": "object",
-            "properties": {
-              "error": {
-                "type": "string",
-                "description": "Description of the occurred error."
-              }
-            }
-          },
-          "result": {
-            "type": "object",
-            "nullable": true
-          }
-        },
-        "example": {
-          "time": 0.001,
-          "status": {
-            "error": "Not found: Collection `documents` doesn't exist!"
-          },
-          "result": null
-        }
-      },
-      "ServerlessUpdateStatus": {
-        "type": "string",
-        "description": "`acknowledged`: accepted, applied in the background. `completed`: applied to every segment and visible to search. `wait_timeout`: `wait` was set but the change was not visible to search within the timeout; it is still applied in the background.",
-        "enum": [
-          "acknowledged",
-          "completed",
-          "wait_timeout"
-        ]
-      },
-      "ServerlessUpdateResult": {
-        "type": "object",
-        "required": [
-          "status"
-        ],
-        "properties": {
-          "operation_id": {
-            "description": "Always null: changes are not numbered.",
-            "type": "integer",
-            "format": "uint64",
-            "minimum": 0,
-            "nullable": true
-          },
-          "status": {
-            "$ref": "#/components/schemas/ServerlessUpdateStatus"
-          }
-        }
       }
     },
     "securitySchemes": {
@@ -8312,81 +8002,6 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer"
-      }
-    },
-    "parameters": {
-      "CollectionName": {
-        "name": "collection_name",
-        "in": "path",
-        "required": true,
-        "description": "Name of the collection.",
-        "schema": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 255
-        },
-        "example": "documents"
-      },
-      "Wait": {
-        "name": "wait",
-        "in": "query",
-        "required": false,
-        "description": "If true, wait until the change is applied to every segment and visible to search, or `timeout` has passed. Default: return once accepted.",
-        "schema": {
-          "type": "boolean"
-        }
-      },
-      "Timeout": {
-        "name": "timeout",
-        "in": "query",
-        "required": false,
-        "description": "With `wait`, how many seconds to wait at most. The server caps it.",
-        "schema": {
-          "type": "integer",
-          "minimum": 1
-        }
-      }
-    },
-    "responses": {
-      "BadRequest": {
-        "description": "The request is malformed or the configuration is invalid, e.g. no vectors at all, a `limit` above 100, or an unknown `distance`.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ServerlessErrorResponse"
-            }
-          }
-        }
-      },
-      "Unauthorized": {
-        "description": "The API key is missing or does not grant access to this space.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ServerlessErrorResponse"
-            }
-          }
-        }
-      },
-      "NotFound": {
-        "description": "No collection with this name exists in the space.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ServerlessErrorResponse"
-            }
-          }
-        }
-      },
-      "Error": {
-        "description": "Any other error.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ServerlessErrorResponse"
-            }
-          }
-        }
       }
     }
   }
