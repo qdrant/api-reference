@@ -1334,8 +1334,6 @@ paths:
             \     \"color\",\n                \"red\".to_string(),\n            )]))\n\
             \            .wait(true),\n    )\n    .await?;\n"
           language: rust
-  /collections/{collection_name}/points/discover: {}
-  /collections/{collection_name}/points/discover/batch: {}
   /collections/{collection_name}/points/payload:
     post:
       description: Sets payload values for specified points.
@@ -2156,9 +2154,6 @@ paths:
             , \"document_id\")\n        .query(Query::from(vec![0.01, 0.45, 0.67]))\n\
             \        .limit(10u64)\n        .group_size(5u64)\n).await?;\n"
           language: rust
-  /collections/{collection_name}/points/recommend: {}
-  /collections/{collection_name}/points/recommend/batch: {}
-  /collections/{collection_name}/points/recommend/groups: {}
   /collections/{collection_name}/points/scroll:
     post:
       description: 'Returns all points in a page-by-page manner.
@@ -2238,9 +2233,6 @@ paths:
             \          )]))\n            .limit(1)\n            .with_payload(true)\n\
             \            .with_vectors(false),\n    )\n    .await?;\n"
           language: rust
-  /collections/{collection_name}/points/search: {}
-  /collections/{collection_name}/points/search/batch: {}
-  /collections/{collection_name}/points/search/groups: {}
   /collections/{collection_name}/points/search/matrix/offsets:
     post:
       description: Retrieves sparse matrix of pairwise distances between points sampled
@@ -2969,7 +2961,6 @@ paths:
       summary: Kubernetes liveness probe
       tags:
       - Service
-  /locks: {}
   /metrics:
     get:
       description: 'Collect metrics data, such as: application info, collection info,
