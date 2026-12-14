@@ -2888,6 +2888,12 @@
             "type": "integer",
             "format": "uint64",
             "minimum": 0
+          },
+          "points_count": {
+            "description": "Serverless only. Available points as of the last applied write (eventually consistent). Absent until the first statistics have been collected for the collection.",
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
           }
         }
       },
@@ -2932,6 +2938,9 @@
             "type": "integer",
             "format": "uint64",
             "minimum": 0
+          },
+          "updates": {
+            "$ref": "#/components/schemas/CollectionUpdates"
           }
         }
       },
@@ -7990,6 +7999,26 @@
           "full"
         ],
         "default": "high"
+      },
+      "CollectionUpdatesStatus": {
+        "description": "`applied`: every acknowledged write is searchable. `pending`: some acknowledged writes are still being applied.",
+        "type": "string",
+        "enum": [
+          "applied",
+          "pending"
+        ]
+      },
+      "CollectionUpdates": {
+        "description": "Serverless only. Progress of acknowledged writes. Absent when it could not be determined.",
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/CollectionUpdatesStatus"
+          }
+        }
       }
     },
     "securitySchemes": {
