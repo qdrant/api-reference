@@ -98,7 +98,7 @@
           "Collections"
         ],
         "summary": "Create collection",
-        "description": "Create new collection with given parameters",
+        "description": "Create a collection. Serverless chooses HNSW, quantization, sharding and storage itself, so a field it doesn't support is refused with 400.",
         "operationId": "create_collection",
         "requestBody": {
           "description": "Parameters of a new collection",
@@ -194,7 +194,7 @@
           "Collections"
         ],
         "summary": "Delete collection",
-        "description": "Drop collection and all associated data",
+        "description": "Drop the collection and all its data. Answers `result: false` when the collection doesn't exist.",
         "operationId": "delete_collection",
         "parameters": [
           {
@@ -658,7 +658,7 @@
           }
         ],
         "requestBody": {
-          "description": "Field name",
+          "description": "Field and index type",
           "content": {
             "application/json": {
               "schema": {
@@ -733,7 +733,7 @@
           "Collections"
         ],
         "summary": "List collections",
-        "description": "Get list name of all existing collections",
+        "description": "List the collections of the space, one page at a time when `limit` is set.",
         "operationId": "get_collections",
         "responses": {
           "default": {
@@ -2817,29 +2817,6 @@
   },
   "components": {
     "schemas": {
-      "ErrorResponse": {
-        "type": "object",
-        "properties": {
-          "time": {
-            "type": "number",
-            "format": "float",
-            "description": "Time spent to process this request"
-          },
-          "status": {
-            "type": "object",
-            "properties": {
-              "error": {
-                "type": "string",
-                "description": "Description of the occurred error."
-              }
-            }
-          },
-          "result": {
-            "type": "object",
-            "nullable": true
-          }
-        }
-      },
       "CollectionsResponse": {
         "type": "object",
         "required": [
@@ -3083,14 +3060,6 @@
           "none",
           "idf"
         ]
-      },
-      "Payload": {
-        "type": "object",
-        "additionalProperties": true,
-        "example": {
-          "city": "London",
-          "color": "green"
-        }
       },
       "PayloadIndexInfo": {
         "description": "Display payload field type & index information",
@@ -3347,6 +3316,218 @@
           "text"
         ]
       },
+      "TextScoringInterface": {
+        "description": "BM25 scoring for a text index: `true` for the default parameters, `false` to disable it, or the parameters themselves.",
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "$ref": "#/components/schemas/TextScoringParams"
+          }
+        ]
+      },
+      "TextScoringParams": {
+        "description": "Parameters of ranking over a text index. The index records the length of each document, which BM25 normalizes by. `k1` and `b` are set per query.",
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/TextScoringType"
+          }
+        }
+      },
+      "TextScoringType": {
+        "description": "How a text index ranks documents.",
+        "type": "string",
+        "enum": [
+          "bm25"
+        ]
+      },
+      "BoolIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/BoolIndexType"
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "BoolIndexType": {
+        "type": "string",
+        "enum": [
+          "bool"
+        ]
+      },
+      "DatetimeIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DatetimeIndexType"
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "DatetimeIndexType": {
+        "type": "string",
+        "enum": [
+          "datetime"
+        ]
+      },
+      "UuidIndexParams": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/UuidIndexType"
+          },
+          "nested": {
+            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UuidIndexType": {
+        "type": "string",
+        "enum": [
+          "uuid"
+        ]
+      },
+      "CreateCollection": {
+        "description": "Vectors of a new collection. Payload indexes are created with `PUT /collections/{collection_name}/index`.",
+        "type": "object",
+        "properties": {
+          "vectors": {
+            "$ref": "#/components/schemas/VectorsConfig"
+          },
+          "sparse_vectors": {
+            "description": "Sparse vector data config.",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SparseVectorParams"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "CreateFieldIndex": {
+        "type": "object",
+        "required": [
+          "field_name",
+          "field_schema"
+        ],
+        "properties": {
+          "field_name": {
+            "type": "string"
+          },
+          "field_schema": {
+            "$ref": "#/components/schemas/PayloadFieldSchema"
+          }
+        }
+      },
+      "PayloadFieldSchema": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/PayloadSchemaType"
+          },
+          {
+            "$ref": "#/components/schemas/PayloadSchemaParams"
+          }
+        ]
+      },
+      "CollectionExistence": {
+        "description": "State of existence of a collection, true = exists, false = does not exist",
+        "type": "object",
+        "required": [
+          "exists"
+        ],
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PrecisionTier": {
+        "description": "Serverless only. How much of the original vector precision may be traded for cost.\n\n- `low`: aggressive compression, lowest cost, approximate results.\n- `medium`: moderate compression with a small accuracy trade-off.\n- `high`: light compression, near-exact results (default).\n- `full`: no lossy compression, exact vectors fully in memory. Highest cost.\n\nServerless turns the tier into a quantization and datatype choice.",
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "full"
+        ],
+        "default": "high"
+      },
+      "CollectionUpdatesStatus": {
+        "description": "`applied`: every acknowledged write is searchable. `pending`: some acknowledged writes are still being applied.",
+        "type": "string",
+        "enum": [
+          "applied",
+          "pending"
+        ]
+      },
+      "CollectionUpdates": {
+        "description": "Serverless only. Progress of acknowledged writes. Absent when it could not be determined.",
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/CollectionUpdatesStatus"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "number",
+            "format": "float",
+            "description": "Time spent to process this request"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "Description of the occurred error."
+              }
+            }
+          },
+          "result": {
+            "type": "object",
+            "nullable": true
+          }
+        }
+      },
+      "Payload": {
+        "type": "object",
+        "additionalProperties": true,
+        "example": {
+          "city": "London",
+          "color": "green"
+        }
+      },
       "TokenizerType": {
         "type": "string",
         "enum": [
@@ -3498,102 +3679,6 @@
         "type": "string",
         "enum": [
           "none"
-        ]
-      },
-      "TextScoringInterface": {
-        "description": "BM25 scoring for a text index: `true` for the default parameters, `false` to disable it, or the parameters themselves.",
-        "anyOf": [
-          {
-            "type": "boolean"
-          },
-          {
-            "$ref": "#/components/schemas/TextScoringParams"
-          }
-        ]
-      },
-      "TextScoringParams": {
-        "description": "Parameters of ranking over a text index. The index records the length of each document, which BM25 normalizes by. `k1` and `b` are set per query.",
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "$ref": "#/components/schemas/TextScoringType"
-          }
-        }
-      },
-      "TextScoringType": {
-        "description": "How a text index ranks documents.",
-        "type": "string",
-        "enum": [
-          "bm25"
-        ]
-      },
-      "BoolIndexParams": {
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "$ref": "#/components/schemas/BoolIndexType"
-          },
-          "nested": {
-            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
-      "BoolIndexType": {
-        "type": "string",
-        "enum": [
-          "bool"
-        ]
-      },
-      "DatetimeIndexParams": {
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "$ref": "#/components/schemas/DatetimeIndexType"
-          },
-          "nested": {
-            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
-      "DatetimeIndexType": {
-        "type": "string",
-        "enum": [
-          "datetime"
-        ]
-      },
-      "UuidIndexParams": {
-        "type": "object",
-        "required": [
-          "type"
-        ],
-        "properties": {
-          "type": {
-            "$ref": "#/components/schemas/UuidIndexType"
-          },
-          "nested": {
-            "description": "Index every object of this array as a separate entry, e.g. `offers` for the field `offers[].price`. The field must be inside the array's elements. `is_empty` on the field matches a point when one of its elements lacks the field, and never a point without elements. Default: disabled.",
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
-      "UuidIndexType": {
-        "type": "string",
-        "enum": [
-          "uuid"
         ]
       },
       "PointRequest": {
@@ -4966,48 +5051,6 @@
           }
         }
       },
-      "CreateCollection": {
-        "description": "Operation for creating new collection and (optionally) specify index params",
-        "type": "object",
-        "properties": {
-          "vectors": {
-            "$ref": "#/components/schemas/VectorsConfig"
-          },
-          "sparse_vectors": {
-            "description": "Sparse vector data config.",
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/SparseVectorParams"
-            },
-            "nullable": true
-          }
-        }
-      },
-      "CreateFieldIndex": {
-        "type": "object",
-        "required": [
-          "field_name",
-          "field_schema"
-        ],
-        "properties": {
-          "field_name": {
-            "type": "string"
-          },
-          "field_schema": {
-            "$ref": "#/components/schemas/PayloadFieldSchema"
-          }
-        }
-      },
-      "PayloadFieldSchema": {
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/PayloadSchemaType"
-          },
-          {
-            "$ref": "#/components/schemas/PayloadSchemaParams"
-          }
-        ]
-      },
       "PointsSelector": {
         "anyOf": [
           {
@@ -6082,18 +6125,6 @@
         "properties": {
           "delete_vectors": {
             "$ref": "#/components/schemas/DeleteVectors"
-          }
-        }
-      },
-      "CollectionExistence": {
-        "description": "State of existence of a collection, true = exists, false = does not exist",
-        "type": "object",
-        "required": [
-          "exists"
-        ],
-        "properties": {
-          "exists": {
-            "type": "boolean"
           }
         }
       },
@@ -7986,37 +8017,6 @@
             "type": "integer",
             "format": "uint64",
             "minimum": 0
-          }
-        }
-      },
-      "PrecisionTier": {
-        "description": "Serverless only. How much of the original vector precision may be traded for cost.\n\n- `low`: aggressive compression, lowest cost, approximate results.\n- `medium`: moderate compression with a small accuracy trade-off.\n- `high`: light compression, near-exact results (default).\n- `full`: no lossy compression, exact vectors fully in memory. Highest cost.\n\nServerless turns the tier into a quantization and datatype choice.",
-        "type": "string",
-        "enum": [
-          "low",
-          "medium",
-          "high",
-          "full"
-        ],
-        "default": "high"
-      },
-      "CollectionUpdatesStatus": {
-        "description": "`applied`: every acknowledged write is searchable. `pending`: some acknowledged writes are still being applied.",
-        "type": "string",
-        "enum": [
-          "applied",
-          "pending"
-        ]
-      },
-      "CollectionUpdates": {
-        "description": "Serverless only. Progress of acknowledged writes. Absent when it could not be determined.",
-        "type": "object",
-        "required": [
-          "status"
-        ],
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/CollectionUpdatesStatus"
           }
         }
       }

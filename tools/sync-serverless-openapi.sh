@@ -2,9 +2,9 @@
 
 set -euo pipefail
 
-# Copies the Serverless REST spec from qdrant/serverless-rest-grpc-bridge, which builds it from the
-# Qdrant OpenAPI at the engine revision serverless runs, and gives it the same overrides (titles,
-# descriptions, snippets) as the Qdrant API for the endpoints serverless serves.
+# Copies the Serverless REST spec from qdrant/serverless-rest-grpc-bridge, which takes the point routes
+# from the Qdrant OpenAPI and defines the collection routes itself, and gives it the same overrides
+# (titles, descriptions, snippets) as the Qdrant API for the endpoints serverless serves.
 # Usage: tools/sync-serverless-openapi.sh [path/to/openapi.json]  (default: the bridge's main via gh)
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
