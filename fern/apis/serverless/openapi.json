@@ -2869,7 +2869,7 @@
           "points_count": {
             "description": "Serverless only. Available points as of the last applied write (eventually consistent). Absent until the first statistics have been collected for the collection.",
             "type": "integer",
-            "format": "uint64",
+            "format": "uint",
             "minimum": 0
           }
         }
