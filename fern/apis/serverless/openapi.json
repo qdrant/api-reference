@@ -21,7 +21,7 @@
           "Collections"
         ],
         "summary": "Collection info",
-        "description": "Get detailed information about specified existing collection",
+        "description": "Retrieves parameters from the specified collection.",
         "operationId": "get_collection",
         "parameters": [
           {
@@ -98,7 +98,7 @@
           "Collections"
         ],
         "summary": "Create collection",
-        "description": "Create a collection. Serverless chooses HNSW, quantization, sharding and storage itself, so a field it doesn't support is refused with 400.",
+        "description": "Creates a new collection with the given parameters. Serverless chooses HNSW, quantization, sharding and storage itself, so a field it doesn't support is refused with 400.",
         "operationId": "create_collection",
         "requestBody": {
           "description": "Parameters of a new collection",
@@ -194,7 +194,7 @@
           "Collections"
         ],
         "summary": "Delete collection",
-        "description": "Drop the collection and all its data. Answers `result: false` when the collection doesn't exist.",
+        "description": "Drops the specified collection and all associated data in it. Answers `result: false` when the collection doesn't exist.",
         "operationId": "delete_collection",
         "parameters": [
           {
@@ -616,7 +616,7 @@
           "Indexes"
         ],
         "summary": "Create index for field in collection",
-        "description": "Create index for field in collection",
+        "description": "Creates a payload index for a field in the specified collection. `field_schema` is required: serverless doesn't infer the index type from the stored payload.",
         "operationId": "create_field_index",
         "parameters": [
           {
@@ -733,7 +733,7 @@
           "Collections"
         ],
         "summary": "List collections",
-        "description": "List the collections of the space, one page at a time when `limit` is set.",
+        "description": "Returns a list of all existing collections. When `limit` is set, they come one page at a time: pass `next_page_offset` as `offset` to get the next page.",
         "operationId": "get_collections",
         "responses": {
           "default": {
@@ -822,7 +822,7 @@
           "Collections"
         ],
         "summary": "Check the existence of a collection",
-        "description": "Returns \"true\" if the given collection name exists, and \"false\" otherwise",
+        "description": "Checks whether the specified collection exists.",
         "operationId": "collection_exists",
         "parameters": [
           {
@@ -901,7 +901,7 @@
           "Indexes"
         ],
         "summary": "Delete index for field in collection",
-        "description": "Delete field index for collection",
+        "description": "Deletes a payload index for a field in the specified collection.",
         "operationId": "delete_field_index",
         "parameters": [
           {

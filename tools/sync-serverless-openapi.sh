@@ -30,4 +30,7 @@ yq eval-all 'select(fileIndex == 0) * select(fileIndex == 1) * select(fileIndex 
     fern/api-description-overwrites.yml \
     > "$API_DIR/openapi-overrides.yml"
 python tools/clear_overrides.py --openapi "$API_DIR/openapi.json" --overrides "$API_DIR/openapi-overrides.yml" > /dev/null
+# The bridge describes the collection routes it defines itself; keep its text there.
+yq -i '.paths |= with_entries(select(.key | test("/points|/facet$") | not) |= (.value[] |= del(.description)))' \
+    "$API_DIR/openapi-overrides.yml"
 yq -i 'del(.paths[] | select(length == 0))' "$API_DIR/openapi-overrides.yml"

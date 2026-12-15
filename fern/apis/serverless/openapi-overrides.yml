@@ -6,7 +6,6 @@ components:
 paths:
   /collections:
     get:
-      description: Returns a list of all existing collections.
       summary: List all collections
       tags:
         - Collections
@@ -66,7 +65,6 @@ paths:
               language: rust
   /collections/{collection_name}:
     delete:
-      description: Drops the specified collection and all associated data in it.
       summary: Delete a collection
       tags:
         - Collections
@@ -125,7 +123,6 @@ paths:
 '
               language: rust
     get:
-      description: Retrieves parameters from the specified collection.
       summary: Get collection details
       tags:
         - Collections
@@ -184,7 +181,6 @@ paths:
 '
               language: rust
     put:
-      description: Creates a new collection with the given parameters.
       summary: Create a collection
       tags:
         - Collections
@@ -212,7 +208,6 @@ paths:
               language: rust
   /collections/{collection_name}/exists:
     get:
-      description: Checks whether the specified collection exists.
       summary: Check collection existence
       tags:
         - Collections
@@ -308,7 +303,6 @@ paths:
               language: rust
   /collections/{collection_name}/index:
     put:
-      description: Creates a payload index for a field in the specified collection.
       summary: Create payload index
       tags:
         - Indexes
@@ -336,7 +330,6 @@ paths:
               language: rust
   /collections/{collection_name}/index/{field_name}:
     delete:
-      description: Deletes a payload index for a field in the specified collection.
       summary: Delete payload index
       tags:
         - Indexes
